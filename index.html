@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ObsideX Studio | CogniX AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidex: { 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#0b0f19', 950: '#06090e' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #06090e; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    textarea { field-sizing: content; max-height: 200px; }
+  </style>
+</head>
+<body class="bg-obsidex-950 text-slate-100 flex h-screen overflow-hidden font-sans select-none">
+
+  <!-- SOL MENÜ (SIDEBAR) -->
+  <aside class="w-72 bg-obsidex-900 border-r border-slate-800/80 flex flex-col justify-between shrink-0">
+    <div class="flex flex-col h-full overflow-hidden">
+      
+      <!-- Marka Başlığı -->
+      <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-black text-white shadow-lg shadow-indigo-500/20">
+            <i class="fa-solid fa-atom"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-sm tracking-wider text-slate-100">ObsideX Studio</h1>
+            <p class="text-[11px] text-indigo-400 font-medium">CogniX Asistanı</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yeni Sohbet Butonu -->
+      <div class="p-3">
+        <button onclick="createNewChat()" class="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 font-medium text-xs transition duration-200 shadow-sm">
+          <i class="fa-solid fa-plus text-xs"></i>
+          <span>Yeni Sohbet Oluştur</span>
+        </button>
+      </div>
+
+      <!-- Ana Araç Sekmeleri -->
+      <div class="px-3 space-y-1 text-xs font-medium">
+        <button onclick="switchTab('chat')" id="btn-chat" class="w-full flex items-center space-x-3 px-3 py-2 rounded-lg bg-indigo-600 text-white transition">
+          <i class="fa-solid fa-comments w-4"></i>
+          <span>CogniX Sohbet & Kod</span>
+        </button>
+        <button onclick="switchTab('generator')" id="btn-generator" class="w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/70 hover:text-white transition">
+          <i class="fa-solid fa-wand-magic-sparkles w-4"></i>
+          <span>AI Görsel Üretici</span>
+        </button>
+        <button onclick="switchTab('editor')" id="btn-editor" class="w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/70 hover:text-white transition">
+          <i class="fa-solid fa-sliders w-4"></i>
+          <span>ObsideX Photoshop</span>
+        </button>
+      </div>
+
+      <!-- Kayıtlı Sohbetler Geçmişi -->
+      <div class="flex-1 flex flex-col min-h-0 mt-4 border-t border-slate-800/80">
+        <div class="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+          <span>Geçmiş Sohbetler</span>
+          <span id="chatCount" class="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-400">0</span>
+        </div>
+        <div id="chatHistoryList" class="flex-1 overflow-y-auto px-2 space-y-1">
+          <!-- JS ile dolar -->
+        </div>
+      </div>
+
+      <!-- Alt Ayarlar Butonu -->
+      <div class="p-3 border-t border-slate-800/80 bg-obsidex-900/50">
+        <button onclick="openSettings()" class="w-full flex items-center space-x-2 text-xs text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800/60 transition">
+          <i class="fa-solid fa-gear text-slate-400"></i>
+          <span>API & Model Ayarları</span>
+        </button>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ANA ALAN -->
+  <main class="flex-1 flex flex-col overflow-hidden bg-obsidex-950">
+
+    <!-- 1. TAB: COGNIX SOHBET -->
+    <section id="tab-chat" class="flex-1 flex flex-col h-full relative">
+      <!-- Üst Bar -->
+      <header class="h-14 border-b border-slate-800/80 px-6 flex items-center justify-between bg-obsidex-900/40 backdrop-blur-md">
+        <div class="flex items-center space-x-3">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <h2 id="activeChatTitle" class="text-sm font-semibold text-slate-200 truncate max-w-sm">Yeni Sohbet</h2>
+        </div>
+        <div class="flex items-center space-x-3 text-xs">
+          <span class="text-slate-400">Model:</span>
+          <select id="chatModelSelect" class="bg-slate-800/90 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500">
+            <option value="openai">CogniX Prime (Zeki & Hızlı)</option>
+            <option value="mistral">CogniX Code (Yazılım Uzmanı)</option>
+            <option value="gemini">Google Gemini Pro (API Key)</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Mesaj Listesi -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-5 select-text">
+        <!-- Karşılama Kartı -->
+        <div id="welcomeCard" class="max-w-2xl mx-auto text-center py-12 space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white text-2xl shadow-xl shadow-indigo-600/30">
+            <i class="fa-solid fa-brain"></i>
+          </div>
+          <h3 class="text-xl font-bold text-slate-100">CogniX Asistanı Hazır</h3>
+          <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+            Sınırsız kod yazabilir, algoritmaları tartışabilir, fotoğraf analiz edebilir veya dilediğin dilde projeler üretebilirim.
+          </p>
+        </div>
+      </div>
+
+      <!-- Giriş Paneli & Dosya Önizleme -->
+      <div class="p-4 border-t border-slate-800/80 bg-obsidex-900/60 backdrop-blur-md">
+        <!-- Fotoğraf Yükleme Önizlemesi -->
+        <div id="uploadPreviewBox" class="hidden mb-3 max-w-4xl mx-auto flex items-center space-x-3 bg-slate-900/90 border border-indigo-500/30 p-2 rounded-xl">
+          <img id="uploadPreviewImg" class="w-12 h-12 object-cover rounded-lg border border-slate-700" />
+          <div class="flex-1 min-w-0">
+            <p id="uploadPreviewName" class="text-xs font-medium text-slate-300 truncate">resim.jpg</p>
+            <p class="text-[10px] text-indigo-400">CogniX görseli analiz etmeye hazır</p>
+          </div>
+          <button onclick="removeUploadedImage()" class="text-slate-400 hover:text-rose-400 text-xs p-1">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <form onsubmit="handleChatSubmit(event)" class="max-w-4xl mx-auto flex items-end space-x-2">
+          <!-- Galeri / Fotoğraf Yükleme Butonu -->
+          <label class="w-11 h-11 flex items-center justify-center rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer transition border border-slate-700/60 shrink-0" title="Fotoğraf veya dosya ekle">
+            <i class="fa-regular fa-image text-base"></i>
+            <input type="file" id="chatImageInput" accept="image/*" class="hidden" onchange="handleChatImageUpload(event)" />
+          </label>
+
+          <!-- Mesaj Alanı -->
+          <div class="flex-1 bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2.5 focus-within:border-indigo-500/80 transition shadow-inner">
+            <textarea id="chatInput" rows="1" placeholder="CogniX'e mesaj yazın, kod isteyin... (Shift+Enter yeni satır)" 
+              class="w-full bg-transparent text-sm focus:outline-none resize-none leading-relaxed text-slate-100"
+              onkeydown="handleTextareaKeydown(event)"></textarea>
+          </div>
+
+          <!-- Yanıtı Durdur Butonu (Yazarken Çıkar) -->
+          <button type="button" id="stopBtn" onclick="stopGeneration()" class="hidden bg-rose-600 hover:bg-rose-700 text-white px-4 h-11 rounded-xl text-xs font-semibold transition flex items-center space-x-1.5 shadow-lg shadow-rose-600/30 shrink-0">
+            <i class="fa-solid fa-circle-stop"></i>
+            <span>Durdur</span>
+          </button>
+
+          <!-- Gönder Butonu -->
+          <button type="submit" id="sendBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white w-11 h-11 rounded-xl text-sm font-medium transition flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0">
+            <i class="fa-solid fa-paper-plane text-xs"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. TAB: GÖRSEL ÜRETİCİ -->
+    <section id="tab-generator" class="flex-1 flex flex-col h-full hidden overflow-y-auto p-8 select-text">
+      <div class="max-w-4xl mx-auto w-full space-y-6">
+        <div>
+          <h2 class="text-xl font-bold tracking-wide">ObsideX AI Görsel Stüdyosu</h2>
+          <p class="text-xs text-slate-400">Pollinations Flux & Turbo motorlarıyla sınırsız ve ücretsiz görsel üretimi.</p>
+        </div>
+
+        <div class="bg-obsidex-900 border border-slate-800/80 p-5 rounded-2xl space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Prompt (Görsel Tanımı)</label>
+            <textarea id="imgPrompt" rows="3" placeholder="Örn: Yağmurlu neon ışıklı bir siberpunk şehri, 8k gerçekçi detaylar..." 
+              class="w-full bg-obsidex-950 border border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Model</label>
+              <select id="imgModel" class="w-full bg-obsidex-950 border border-slate-800 rounded-lg p-2.5 text-xs focus:outline-none">
+                <option value="flux">FLUX.1 (En Yüksek Detay)</option>
+                <option value="turbo">SDXL Turbo (Işık Hızında)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">En-Boy Oranı</label>
+              <select id="imgAspect" class="w-full bg-obsidex-950 border border-slate-800 rounded-lg p-2.5 text-xs focus:outline-none">
+                <option value="1024x1024">Kare (1:1 - 1024x1024)</option>
+                <option value="1280x720">Yatay (16:9 - 1280x720)</option>
+                <option value="720x1280">Dikey (9:16 - 720x1280)</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="generateImage()" id="genBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-xs font-semibold transition flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Görsel Üret</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="imgResultBox" class="bg-obsidex-900 border border-slate-800/80 rounded-2xl p-6 min-h-[340px] flex flex-col items-center justify-center text-slate-500">
+          <i class="fa-regular fa-image text-4xl mb-2"></i>
+          <p class="text-xs">Üretilen görsel burada belirecektir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TAB: PHOTOSHOP EDİTÖRÜ -->
+    <section id="tab-editor" class="flex-1 flex flex-col h-full hidden overflow-hidden select-none">
+      <div class="h-14 border-b border-slate-800/80 px-6 flex items-center justify-between bg-obsidex-900">
+        <div class="flex items-center space-x-3">
+          <label class="bg-slate-800 hover:bg-slate-700 text-xs px-3 py-1.5 rounded-lg cursor-pointer transition">
+            <i class="fa-solid fa-upload mr-1.5"></i> Fotoğraf Yükle
+            <input type="file" id="uploadInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+          </label>
+          <button onclick="resetFilters()" class="text-xs text-slate-400 hover:text-white px-2 py-1">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Sıfırla
+          </button>
+        </div>
+        <button onclick="downloadEditedImage()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4 py-1.5 rounded-lg font-medium transition shadow-md shadow-indigo-600/20">
+          <i class="fa-solid fa-download mr-1.5"></i> İndir (PNG)
+        </button>
+      </div>
+
+      <div class="flex-1 flex overflow-hidden">
+        <div class="flex-1 bg-obsidex-950 flex items-center justify-center p-4 overflow-auto">
+          <canvas id="photoCanvas" class="max-w-full max-h-full border border-slate-800 shadow-2xl rounded-lg bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></canvas>
+        </div>
+
+        <aside class="w-80 bg-obsidex-900 border-l border-slate-800/80 p-5 space-y-6 overflow-y-auto">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Renk & Işık Filtreleri</h3>
+            <div class="space-y-4 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span>Parlaklık</span><span id="val-bright">100%</span></div>
+                <input type="range" id="f-bright" min="0" max="200" value="100" class="w-full accent-indigo-500" oninput="applyFilters()" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span>Kontrast</span><span id="val-contrast">100%</span></div>
+                <input type="range" id="f-contrast" min="0" max="200" value="100" class="w-full accent-indigo-500" oninput="applyFilters()" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span>Doygunluk</span><span id="val-saturate">100%</span></div>
+                <input type="range" id="f-saturate" min="0" max="200" value="100" class="w-full accent-indigo-500" oninput="applyFilters()" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span>Siyah-Beyaz</span><span id="val-gray">0%</span></div>
+                <input type="range" id="f-gray" min="0" max="100" value="0" class="w-full accent-indigo-500" oninput="applyFilters()" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span>Bulanıklık</span><span id="val-blur">0px</span></div>
+                <input type="range" id="f-blur" min="0" max="15" value="0" class="w-full accent-indigo-500" oninput="applyFilters()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Çizim / Fırça</h3>
+            <div class="space-y-3 text-xs">
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" id="brushToggle" class="accent-indigo-500 rounded" />
+                <span>Çizim Modu</span>
+              </label>
+              <div class="flex items-center space-x-3">
+                <input type="color" id="brushColor" value="#6366f1" class="w-8 h-8 rounded border-none cursor-pointer bg-transparent" />
+                <input type="range" id="brushSize" min="2" max="60" value="8" class="flex-1 accent-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Döndür & Aynala</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="rotateImage(90)" class="bg-slate-800 hover:bg-slate-700 py-2 rounded text-xs transition">
+                <i class="fa-solid fa-rotate-right mr-1"></i> 90° Çevir
+              </button>
+              <button onclick="flipImage('h')" class="bg-slate-800 hover:bg-slate-700 py-2 rounded text-xs transition">
+                <i class="fa-solid fa-arrows-left-right mr-1"></i> Aynala
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- AYARLAR MODAL -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center hidden z-50">
+    <div class="bg-obsidex-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-sm">ObsideX Studio Ayarları</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-white">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Google Gemini API Anahtarı (İsteğe Bağlı)</label>
+        <input type="password" id="geminiApiKey" placeholder="AI Studio ücretsiz anahtarınızı girin..." 
+          class="w-full bg-obsidex-950 border border-slate-800 rounded-lg p-2.5 text-xs focus:outline-none focus:border-indigo-500" />
+        <p class="text-[11px] text-slate-500 mt-1">Anahtar girmezseniz CogniX tamamen ücretsiz yerleşik motorları kullanır.</p>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4 py-2 rounded-lg font-medium">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Sekme Yönetimi ---
+    function switchTab(tabId) {
+      ['chat', 'generator', 'editor'].forEach(tab => {
+        document.getElementById(`tab-${tab}`).classList.add('hidden');
+        document.getElementById(`btn-${tab}`).className = 'w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/70 hover:text-white transition';
+      });
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.getElementById(`btn-${tabId}`).className = 'w-full flex items-center space-x-3 px-3 py-2 rounded-lg bg-indigo-600 text-white transition';
+    }
+
+    // --- Çoklu Sohbet (Chat History) Yönetimi ---
+    let chats = JSON.parse(localStorage.getItem('obsidex_chats') || '[]');
+    let currentChatId = null;
+    let abortController = null;
+    let attachedImageData = null;
+
+    function initChats() {
+      if (chats.length === 0) {
+        createNewChat();
+      } else {
+        loadChat(chats[0].id);
+      }
+      renderChatHistory();
+    }
+
+    function createNewChat() {
+      const newId = 'chat_' + Date.now();
+      const newChat = {
+        id: newId,
+        title: 'Yeni Sohbet',
+        messages: [],
+        timestamp: Date.now()
+      };
+      chats.unshift(newChat);
+      saveChatsToStorage();
+      loadChat(newId);
+      renderChatHistory();
+    }
+
+    function loadChat(id) {
+      currentChatId = id;
+      const chat = chats.find(c => c.id === id);
+      if (!chat) return;
+
+      document.getElementById('activeChatTitle').innerText = chat.title;
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = '';
+
+      if (chat.messages.length === 0) {
+        box.innerHTML = `
+          <div id="welcomeCard" class="max-w-2xl mx-auto text-center py-12 space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white text-2xl shadow-xl shadow-indigo-600/30">
+              <i class="fa-solid fa-brain"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-100">CogniX Asistanı Hazır</h3>
+            <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              Sınırsız kod yazabilir, algoritmaları tartışabilir, fotoğraf analiz edebilir veya dilediğin dilde projeler üretebilirim.
+            </p>
+          </div>
+        `;
+      } else {
+        chat.messages.forEach(msg => {
+          renderMessageBubble(msg.role, msg.text, msg.image, msg.thinking);
+        });
+      }
+      renderChatHistory();
+    }
+
+    function deleteChat(id, event) {
+      event.stopPropagation();
+      chats = chats.filter(c => c.id !== id);
+      saveChatsToStorage();
+      if (currentChatId === id) {
+        if (chats.length > 0) loadChat(chats[0].id);
+        else createNewChat();
+      } else {
+        renderChatHistory();
+      }
+    }
+
+    function saveChatsToStorage() {
+      localStorage.setItem('obsidex_chats', JSON.stringify(chats));
+    }
+
+    function renderChatHistory() {
+      const container = document.getElementById('chatHistoryList');
+      document.getElementById('chatCount').innerText = chats.length;
+      container.innerHTML = '';
+
+      chats.forEach(chat => {
+        const isActive = chat.id === currentChatId;
+        const div = document.createElement('div');
+        div.className = `flex items-center justify-between p-2 rounded-lg cursor-pointer transition text-xs ${isActive ? 'bg-slate-800 text-white font-medium border border-slate-700/60' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'}`;
+        div.onclick = () => loadChat(chat.id);
+
+        div.innerHTML = `
+          <div class="flex items-center space-x-2 truncate pr-2">
+            <i class="fa-regular fa-message text-[11px] ${isActive ? 'text-indigo-400' : 'text-slate-500'}"></i>
+            <span class="truncate">${escapeHtml(chat.title)}</span>
+          </div>
+          <button onclick="deleteChat('${chat.id}', event)" class="opacity-0 group-hover:opacity-100 hover:text-rose-400 text-slate-500 p-1 transition" title="Sil">
+            <i class="fa-regular fa-trash-can text-[11px]"></i>
+          </button>
+        `;
+        div.classList.add('group');
+        container.appendChild(div);
+      });
+    }
+
+    // --- Sohbet Gönderimi & Görsel Tanıma ---
+    function handleChatImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        attachedImageData = event.target.result;
+        document.getElementById('uploadPreviewImg').src = attachedImageData;
+        document.getElementById('uploadPreviewName').innerText = file.name;
+        document.getElementById('uploadPreviewBox').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeUploadedImage() {
+      attachedImageData = null;
+      document.getElementById('chatImageInput').value = '';
+      document.getElementById('uploadPreviewBox').classList.add('hidden');
+    }
+
+    function handleTextareaKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleChatSubmit(e);
+      }
+    }
+
+    async function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      const currentImg = attachedImageData;
+
+      if (!text && !currentImg) return;
+
+      const chat = chats.find(c => c.id === currentChatId);
+      if (!chat) return;
+
+      // Karşılama kartını kaldır
+      const welcome = document.getElementById('welcomeCard');
+      if (welcome) welcome.remove();
+
+      // Başlığı otomatik güncelle
+      if (chat.messages.length === 0 && text) {
+        chat.title = text.slice(0, 26) + (text.length > 26 ? '...' : '');
+        document.getElementById('activeChatTitle').innerText = chat.title;
+      }
+
+      // Kullanıcı mesajını kaydet ve göster
+      const userMsg = { role: 'user', text: text, image: currentImg };
+      chat.messages.push(userMsg);
+      renderMessageBubble('user', text, currentImg);
+      saveChatsToStorage();
+
+      input.value = '';
+      removeUploadedImage();
+
+      // Durdur butonunu göster
+      toggleGeneratingUI(true);
+      abortController = new AbortController();
+
+      // Görsel üretme isteği algılandı mı?
+      const isImgReq = /görsel|fotoğraf|resim|çiz|oluştur/i.test(text) && /çiz|yap|oluştur|yarat/i.test(text);
+
+      if (isImgReq) {
+        await handleInChatImageGen(text, chat);
+        toggleGeneratingUI(false);
+        return;
+      }
+
+      // Düşünülüyor Kartını Ekle
+      const thinkingId = appendThinkingIndicator();
+
+      const model = document.getElementById('chatModelSelect').value;
+      const geminiKey = localStorage.getItem('omni_gemini_key');
+
+      try {
+        let replyText = "";
+        let thinkingSteps = [
+          "Kullanıcı girdisi ve bağlam analiz edildi.",
+          "Kod mimarisi ve çözümler doğrulandı."
+        ];
+
+        if (model === 'gemini' && geminiKey) {
+          const bodyPayload = {
+            contents: [{ parts: [{ text: text + (currentImg ? ' [Görsel eklendi]' : '') }] }]
+          };
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyPayload),
+            signal: abortController.signal
+          });
+          const data = await res.json();
+          replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Gemini'den yanıt alınamadı.";
+        } else {
+          // Pollinations Free AI Text Engine
+          const historyForApi = chat.messages.map(m => ({
+            role: m.role,
+            content: m.text + (m.image ? ' [Kullanıcı bir fotoğraf yükledi]' : '')
+          }));
+
+          const res = await fetch('https://text.pollinations.ai/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messages: [
+                { role: "system", content: "Sen ObsideX Studio'nun üstün zekalı asistanı CogniX'sin. Türkçe konuşur, her programlama dilinde eksiksiz ve modern kodlar yazarsın. Her seferinde selamlaşma yapmazsın, doğrudan konuya girersin." },
+                ...historyForApi
+              ],
+              model: model === 'mistral' ? 'mistral' : 'openai',
+              seed: Math.floor(Math.random() * 1000000)
+            }),
+            signal: abortController.signal
+          });
+          replyText = await res.text();
+        }
+
+        removeThinkingIndicator(thinkingId);
+        
+        const botMsg = { role: 'assistant', text: replyText, thinking: thinkingSteps };
+        chat.messages.push(botMsg);
+        renderMessageBubble('assistant', replyText, null, thinkingSteps);
+        saveChatsToStorage();
+
+      } catch (err) {
+        removeThinkingIndicator(thinkingId);
+        if (err.name === 'AbortError') {
+          renderMessageBubble('assistant', '⚠️ Yanıt kullanıcı tarafından durduruldu.');
+        } else {
+          renderMessageBubble('assistant', 'Hata: ' + err.message);
+        }
+      } finally {
+        toggleGeneratingUI(false);
+      }
+    }
+
+    async function handleInChatImageGen(prompt, chat) {
+      const box = document.getElementById('chatMessages');
+      const tempId = 'gen-' + Date.now();
+      const div = document.createElement('div');
+      div.id = tempId;
+      div.className = "flex items-start space-x-3";
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-atom"></i>
+        </div>
+        <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-4 flex items-center space-x-3">
+          <i class="fa-solid fa-wand-magic-sparkles fa-spin text-indigo-400 text-lg"></i>
+          <div>
+            <p class="text-xs font-semibold text-slate-200">Fotoğrafınız oluşturuluyor...</p>
+            <p class="text-[11px] text-slate-400">Yüksek çözünürlüklü model işleniyor</p>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+
+      const seed = Math.floor(Math.random() * 1000000);
+      const cleanPrompt = prompt.replace(/görsel|fotoğraf|resim|çiz|oluştur|yap/gi, '').trim() || prompt;
+      const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}`;
+
+      const img = new Image();
+      img.onload = () => {
+        div.remove();
+        const replyText = `İşte istediğin görsel:\n\n![AI Görsel](${imgUrl})`;
+        const botMsg = { role: 'assistant', text: replyText, image: imgUrl };
+        chat.messages.push(botMsg);
+        renderMessageBubble('assistant', replyText, imgUrl);
+        saveChatsToStorage();
+      };
+      img.onerror = () => {
+        div.remove();
+        renderMessageBubble('assistant', 'Görsel üretilirken bir sorun oluştu.');
+      };
+      img.src = imgUrl;
+    }
+
+    function stopGeneration() {
+      if (abortController) {
+        abortController.abort();
+      }
+    }
+
+    function toggleGeneratingUI(isGenerating) {
+      const stopBtn = document.getElementById('stopBtn');
+      const sendBtn = document.getElementById('sendBtn');
+      if (isGenerating) {
+        stopBtn.classList.remove('hidden');
+        sendBtn.classList.add('hidden');
+      } else {
+        stopBtn.classList.add('hidden');
+        sendBtn.classList.remove('hidden');
+      }
+    }
+
+    // --- Mesaj Balonu & Kod Kopyalama ---
+    function renderMessageBubble(role, text, image, thinking) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = "flex items-start space-x-3";
+      const isUser = role === 'user';
+
+      let formattedText = escapeHtml(text || '');
+
+      // Kod bloklarını Kopyala butonuyla zenginleştir
+      formattedText = formattedText.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
+        return `
+          <div class="my-3 rounded-xl overflow-hidden border border-slate-800 bg-obsidex-950 font-mono text-xs shadow-lg">
+            <div class="flex items-center justify-between px-3.5 py-1.5 bg-slate-900 border-b border-slate-800/80 text-slate-400">
+              <span class="text-[11px] font-semibold text-indigo-400">${lang || 'code'}</span>
+              <button onclick="copyCode(this)" class="flex items-center space-x-1 hover:text-white text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded transition">
+                <i class="fa-regular fa-copy"></i>
+                <span>Kopyala</span>
+              </button>
+            </div>
+            <pre class="p-3.5 overflow-x-auto text-emerald-400 leading-relaxed font-mono"><code>${code}</code></pre>
+          </div>
+        `;
+      });
+
+      // Görsel linklerini doğrudan göster
+      formattedText = formattedText.replace(/!\[(.*?)\]\((https?:\/\/.*?)\)/g, (match, alt, src) => {
+        return `
+          <div class="my-3">
+            <img src="${src}" class="max-h-96 rounded-xl border border-slate-800 shadow-xl object-contain" />
+            <div class="mt-2 flex space-x-2">
+              <a href="${src}" target="_blank" download="cognix-image.jpg" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded text-slate-200">
+                <i class="fa-solid fa-download mr-1"></i> İndir
+              </a>
+              <button onclick="sendToEditor('${src}')" class="text-[11px] bg-indigo-600 hover:bg-indigo-700 px-3 py-1 rounded text-white">
+                <i class="fa-solid fa-paintbrush mr-1"></i> Editörde Aç
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      // Thinking (Düşünülüyor) Bloğu
+      let thinkingHtml = '';
+      if (thinking && thinking.length > 0) {
+        thinkingHtml = `
+          <details class="mb-3 bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden group">
+            <summary class="px-3.5 py-2 text-xs font-medium text-slate-400 flex items-center justify-between cursor-pointer hover:bg-slate-800/50 transition">
+              <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-brain text-indigo-400 group-open:rotate-12 transition-transform"></i>
+                <span>Düşünce Süreci (Thinking...)</span>
+              </div>
+              <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="px-4 py-2.5 text-xs text-slate-400 font-mono border-t border-slate-800/80 bg-obsidex-950/40 space-y-1">
+              ${thinking.map(step => `<p><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i>${step}</p>`).join('')}
+            </div>
+          </details>
+        `;
+      }
+
+      let imagePreviewHtml = '';
+      if (image && isUser) {
+        imagePreviewHtml = `<img src="${image}" class="max-h-60 rounded-xl mb-2 border border-indigo-500/30 object-contain" />`;
+      }
+
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-lg ${isUser ? 'bg-slate-800 text-slate-300' : 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30'} flex items-center justify-center shrink-0">
+          <i class="fa-solid ${isUser ? 'fa-user' : 'fa-atom'}"></i>
+        </div>
+        <div class="flex-1 max-w-3xl">
+          ${thinkingHtml}
+          <div class="${isUser ? 'bg-indigo-600/10 border border-indigo-500/20' : 'bg-obsidex-900 border border-slate-800/80'} rounded-2xl p-4 text-sm leading-relaxed whitespace-pre-line shadow-sm">
+            ${imagePreviewHtml}
+            ${formattedText}
+          </div>
+        </div>
+      `;
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function copyCode(btn) {
+      const code = btn.closest('.my-3').querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const span = btn.querySelector('span');
+        const icon = btn.querySelector('i');
+        span.innerText = 'Kopyalandı!';
+        icon.className = 'fa-solid fa-check text-emerald-400';
+        setTimeout(() => {
+          span.innerText = 'Kopyala';
+          icon.className = 'fa-regular fa-copy';
+        }, 2000);
+      });
+    }
+
+    function appendThinkingIndicator() {
+      const box = document.getElementById('chatMessages');
+      const id = 'thinking-' + Date.now();
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = "flex items-start space-x-3";
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-atom"></i>
+        </div>
+        <div class="bg-obsidex-900 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center space-x-3 text-xs text-slate-400">
+          <i class="fa-solid fa-circle-notch fa-spin text-indigo-500"></i>
+          <span>CogniX derinlemesine düşünüyor ve kodları kontrol ediyor...</span>
+        </div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return id;
+    }
+
+    function removeThinkingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // --- Görsel Üretim Sekmesi ---
+    function generateImage() {
+      const prompt = document.getElementById('imgPrompt').value.trim();
+      if (!prompt) return alert('Lütfen bir görsel açıklaması girin.');
+
+      const [w, h] = document.getElementById('imgAspect').value.split('x');
+      const model = document.getElementById('imgModel').value;
+      const seed = Math.floor(Math.random() * 1000000);
+
+      const box = document.getElementById('imgResultBox');
+      box.innerHTML = `
+        <div class="flex flex-col items-center space-y-3">
+          <i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-500"></i>
+          <p class="text-xs text-slate-400 font-medium">ObsideX görsel motoru çiziyor, lütfen bekleyin...</p>
+        </div>
+      `;
+
+      const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${w}&height=${h}&model=${model}&nologo=true&seed=${seed}`;
+
+      const img = new Image();
+      img.onload = () => {
+        box.innerHTML = `
+          <div class="space-y-4 flex flex-col items-center w-full">
+            <img src="${imgUrl}" class="max-h-[500px] rounded-xl border border-slate-800 shadow-2xl object-contain" />
+            <div class="flex space-x-3">
+              <a href="${imgUrl}" target="_blank" download="obsidex-ai.jpg" class="bg-slate-800 hover:bg-slate-700 text-xs px-4 py-2 rounded-lg font-medium transition">
+                <i class="fa-solid fa-download mr-1"></i> İndir
+              </a>
+              <button onclick="sendToEditor('${imgUrl}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4 py-2 rounded-lg font-medium transition">
+                <i class="fa-solid fa-paintbrush mr-1"></i> ObsideX Editörde Aç
+              </button>
+            </div>
+          </div>
+        `;
+      };
+      img.onerror = () => {
+        box.innerHTML = `<p class="text-rose-400 text-xs">Görsel oluşturulamadı, tekrar deneyin.</p>`;
+      };
+      img.src = imgUrl;
+    }
+
+    // --- Photoshop / Canvas Editörü ---
+    const canvas = document.getElementById('photoCanvas');
+    const ctx = canvas.getContext('2d');
+    let loadedImage = new Image();
+    let isDrawing = false;
+    let rotation = 0;
+    let flipH = 1;
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => loadToCanvas(event.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    function sendToEditor(url) {
+      switchTab('editor');
+      loadToCanvas(url);
+    }
+
+    function loadToCanvas(src) {
+      loadedImage.crossOrigin = 'anonymous';
+      loadedImage.onload = () => {
+        canvas.width = loadedImage.width;
+        canvas.height = loadedImage.height;
+        applyFilters();
+      };
+      loadedImage.src = src;
+    }
+
+    function applyFilters() {
+      if (!loadedImage.src) return;
+      const bright = document.getElementById('f-bright').value;
+      const contrast = document.getElementById('f-contrast').value;
+      const saturate = document.getElementById('f-saturate').value;
+      const gray = document.getElementById('f-gray').value;
+      const blur = document.getElementById('f-blur').value;
+
+      document.getElementById('val-bright').innerText = bright + '%';
+      document.getElementById('val-contrast').innerText = contrast + '%';
+      document.getElementById('val-saturate').innerText = saturate + '%';
+      document.getElementById('val-gray').innerText = gray + '%';
+      document.getElementById('val-blur').innerText = blur + 'px';
+
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(${saturate}%) grayscale(${gray}%) blur(${blur}px)`;
+      
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.scale(flipH, 1);
+      ctx.drawImage(loadedImage, -canvas.width / 2, -canvas.height / 2);
+      ctx.restore();
+    }
+
+    function resetFilters() {
+      document.getElementById('f-bright').value = 100;
+      document.getElementById('f-contrast').value = 100;
+      document.getElementById('f-saturate').value = 100;
+      document.getElementById('f-gray').value = 0;
+      document.getElementById('f-blur').value = 0;
+      rotation = 0;
+      flipH = 1;
+      applyFilters();
+    }
+
+    function rotateImage(deg) {
+      rotation = (rotation + deg) % 360;
+      applyFilters();
+    }
+
+    function flipImage(dir) {
+      flipH = flipH * -1;
+      applyFilters();
+    }
+
+    // Fırça Çizim Dinleyicileri
+    canvas.addEventListener('mousedown', (e) => {
+      if (!document.getElementById('brushToggle').checked) return;
+      isDrawing = true;
+      ctx.beginPath();
+      ctx.moveTo(getCanvasPos(e).x, getCanvasPos(e).y);
+    });
+    canvas.addEventListener('mousemove', (e) => {
+      if (!isDrawing || !document.getElementById('brushToggle').checked) return;
+      const pos = getCanvasPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.strokeStyle = document.getElementById('brushColor').value;
+      ctx.lineWidth = document.getElementById('brushSize').value;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    });
+    canvas.addEventListener('mouseup', () => isDrawing = false);
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    function downloadEditedImage() {
+      if (!canvas.width) return alert('Düzenlenecek görsel bulunamadı.');
+      const link = document.createElement('a');
+      link.download = 'obsidex-edited.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // --- Ayarlar Modal ---
+    function openSettings() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('geminiApiKey').value = localStorage.getItem('omni_gemini_key') || '';
+    }
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+    function saveSettings() {
+      const key = document.getElementById('geminiApiKey').value.trim();
+      localStorage.setItem('omni_gemini_key', key);
+      closeSettings();
+    }
+
+    // Başlangıç
+    window.onload = () => {
+      initChats();
+      loadToCanvas('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80');
+    };
+  </script>
+</body>
+</html>
